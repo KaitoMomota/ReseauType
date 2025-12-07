@@ -6,10 +6,14 @@
 #include <ostream>
 #include <format>
 
-#define LOG std::cout << "[R-Type Network] [" << std::format("{:%d/%m/%Y %H:%M:%S}", floor<std::chrono::milliseconds>(std::chrono::system_clock::now())) << "] [*] "
+class Logger {
+    public:
+        inline static bool shouldLog = false;
+};
 
-#define LOG_ERR std::cerr << "[R-Type Network] [" << std::format("{:%d/%m/%Y %H:%M:%S}", floor<std::chrono::milliseconds>(std::chrono::system_clock::now())) << "] [!] "
+#define LOG(message) if (Logger::shouldLog) std::cout << "[R-Type Network] [" << std::format("{:%d/%m/%Y %H:%M:%S}", floor<std::chrono::milliseconds>(std::chrono::system_clock::now())) << "] [*] " << message;
 
+#define LOG_ERR(message) if (Logger::shouldLog) std::cout << "[R-Type Network] [" << std::format("{:%d/%m/%Y %H:%M:%S}", floor<std::chrono::milliseconds>(std::chrono::system_clock::now())) << "] [*] " << message;
 
 #define DEBUG LOG_ERR << __func__ << " - " << __FILE__        \
     << ":" << __LINE__ << std::endl;
