@@ -1,6 +1,17 @@
-#include "Logger.hpp"
-#include "Server.hpp"
-#include "client/Client.hpp"
+#include <network/logger/Logger.hpp>
+#include <network/server/Server.hpp>
+#include <network/server/ServerClient.hpp>
+#include <network/server/Server.hpp>
+#include <string>
+
+/* TODO: FIND CPP INCLUDES AS WELL */
+#include <poll.h>
+#include <unistd.h>
+#include <poll.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <bits/stdc++.h>
 
 Server::Server(int port)
 {
@@ -11,12 +22,31 @@ bool Server::up()
 {
     LOG("Starting server at " << this->port << "..");
 
+    int serverSocket = socket(AF_INET, SOCK_STREAM, 0);
+    int optVal = 1;
+    struct sockaddr_in params;
+
+    memset(&params, 0, sizeof(sockaddr));
+    params.sin_family = AF_INET;
+    params.sin_addr.s_addr = INADDR_ANY;
+    params.sin_port = htons((uint16_t) port);
+    setsockopt(serverSocket, SOL_SOCKET, SO_REUSEADDR, &optVal, sizeof(optVal));
+    if (bind(serverSocket, (struct sockaddr *) &params, sizeof(struct sockaddr_in)) == -1)
+        return this->upStatus;
+    if (listen(serverSocket, SOMAXCONN) == -1)
+        return this->upStatus;
+    this->upStatus = true;
+    this->fd = serverSocket;
+    this->getPollManager().addPollable(
+        std::make_shared<ServerClient>(fd, this->getPollManager()));
     return this->upStatus;
 }
 
 bool Server::down()
 {
     LOG("Stopping server at " << this->port << "..");
+    if (this->upStatus)
+        shutdown(this->fd, SHUT_RDWR);
     return this->upStatus;
 }
 
@@ -29,6 +59,8 @@ void Server::loop()
 {
     if (!this->upStatus)
         return;
+    this->getPollManager().pollSockets();
+    /* TODO : Execute packets */
 }
 
 PacketListener &Server::getPacketListener()
@@ -36,7 +68,28 @@ PacketListener &Server::getPacketListener()
     return this->pl;
 }
 
-std::vector<Client> &Server::getClients()
+PollManager &Server::getPollManager()
 {
-    return this->clients;
+    return this->pm;
+}
+
+ServerPollable::ServerPollable(Server &server, int fd) : Pollable(fd), server(server)
+{
+    return;
+}
+
+short ServerPollable::getFlags() const
+{
+    return POLLIN;
+}
+
+bool ServerPollable::receiveEvent(short revent)
+{
+    int other_socket = accept(this->getFileDescriptor(), 0, 0);
+
+    (void) revent;
+    if (other_socket < 0)
+        return true;
+    this->server.getPollManager().addPollable(server.createClient(other_socket));
+    return true;
 }
