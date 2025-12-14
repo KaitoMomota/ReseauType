@@ -59,7 +59,7 @@ class CustomServer : public Server {
             LOG("Client [" << client->getFileDescriptor() << "] connected !");
 
             std::shared_ptr<ServerClient> sc = std::static_pointer_cast<ServerClient>(client);
-            // sc->sendPacket(p);
+
         }
 
         void onClientDisconnect(std::shared_ptr<IPollable> client) {
