@@ -8,9 +8,10 @@
 #include "PacketLogger.hpp"
 #include <network/packets/PacketManager.hpp>
 
-PacketReader::PacketReader(int fd)
+PacketReader::PacketReader(int fd, Packet::PacketMode mode)
 {
     this->_fd = fd;
+    this->mode = mode;
 }
 
 bool PacketReader::readPacket(void)
@@ -21,7 +22,7 @@ bool PacketReader::readPacket(void)
         if (readData.empty())
             return true;
         if (currentPacket == nullptr) {
-            currentPacket = PacketManager::getInstance().createPacketById(readData.front());
+            currentPacket = PacketManager::getInstance().createPacketById(readData.front(), this->mode);
             readData.pop();
         }
         if (currentPacket == nullptr) {

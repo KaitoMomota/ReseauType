@@ -6,9 +6,19 @@
     #include <network/packets/PacketSender.hpp>
     #include <network/poll/PollManager.hpp>
 
+    #include <atomic>
+    #include <optional>
+
 class Pollable : public IPollable {
     public:
-        Pollable(int fd, PollManager &pm) : _fd(fd), sender(fd), pm(pm), reader(fd) {};
+
+        /* TODO : Make IDs more random lol */
+        Pollable(int fd, PollManager &pm,
+            Packet::PacketMode mode=Packet::PacketMode::TCP) :
+            _fd(fd), sender(fd), pm(pm), reader(fd, mode) {
+            static std::atomic<uint32_t> counter{1};
+            this->uuid = counter.fetch_add(1, std::memory_order_relaxed);
+        }
 
         int getFileDescriptor() {
             return this->_fd;
@@ -30,6 +40,17 @@ class Pollable : public IPollable {
             return this->reader;
         }
 
+        uint32_t getUUID() const {
+            return this->uuid;
+        }
+
+        std::optional<sockaddr_in> getClientAddress() const {
+            return this->address;
+        }
+
+        void setClientAddress(std::optional<sockaddr_in> address) {
+            this->address = address;
+        }
 
         void sendPacket(std::shared_ptr<Packet> &p) {
             this->getPacketSender().sendPacket(p);
@@ -42,6 +63,8 @@ class Pollable : public IPollable {
     protected:
         std::queue<std::shared_ptr<Packet>> toProcess;
     private:
+        std::optional<sockaddr_in> address = std::nullopt;
+        uint32_t uuid;
         int _fd;
         PacketSender sender;
         PollManager &pm;
