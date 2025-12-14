@@ -17,11 +17,10 @@ void PollManager::addPollable(std::shared_ptr<IPollable> pollable)
     pollFds.push_back(pollDescriptor);
 }
 
-std::shared_ptr<IPollable> PollManager::removePollable(int fileDescriptor)
+void PollManager::removePollable(int fileDescriptor)
 {
     int pollableIndex = 0;
     int fdIndex = 0;
-    std::shared_ptr<IPollable> toReturn = nullptr;
 
     for (std::shared_ptr<IPollable> &pollable : this->pollables) {
         if (pollable->getFileDescriptor() == fileDescriptor)
@@ -33,20 +32,17 @@ std::shared_ptr<IPollable> PollManager::removePollable(int fileDescriptor)
             break;
         fdIndex++;
     }
-    toReturn = this->pollables[(std::size_t) pollableIndex];
     this->pollFds.erase(this->pollFds.begin() + fdIndex);
     this->pollables.erase(this->pollables.begin() + pollableIndex);
     close(fileDescriptor);
-    return toReturn;
 }
 
-std::vector<std::shared_ptr<IPollable>> PollManager::removePollables(std::vector<int> fileDescriptors)
+void PollManager::removePollables(std::vector<int> fileDescriptors)
 {
-    std::vector<std::shared_ptr<IPollable>> pollables;
-
-    for (int fileDescriptor : fileDescriptors)
-        pollables.push_back(this->removePollable(fileDescriptor));
-    return pollables;
+    for (int fileDescriptor : fileDescriptors) {
+        LOG_ERR("Client " << fileDescriptor << " disconnected.");
+        this->removePollable(fileDescriptor);
+    }
 }
 
 void PollManager::updateFlags(int fileDescriptor, short newFlags)
@@ -73,29 +69,16 @@ std::vector<std::shared_ptr<IPollable>> &PollManager::getPool()
     return this->pollables;
 }
 
-std::shared_ptr<IPollable> PollManager::getPollableByAddress(sockaddr_in s)
-{
-    for (std::shared_ptr<IPollable> &p : this->getPool()) {
-        std::optional<sockaddr_in> addr = p->getClientAddress();
-        if (addr.has_value()) {
-            if (addr.value().sin_addr.s_addr == s.sin_addr.s_addr &&
-                addr.value().sin_port == s.sin_port) {
-                return p;
-            }
-        }
-    }
-    return nullptr;
-}
-
-std::vector<std::shared_ptr<IPollable>> PollManager::pollSockets(int timeout)
+void PollManager::pollSockets()
 {
     std::size_t socketSize = this->pollFds.size();
     LOG("Connected client size: " << this->pollFds.size());
-    int rc = poll(this->pollFds.data(), socketSize, timeout);
+    int rc = poll(this->pollFds.data(), socketSize, -1);
     std::vector<int> toDelete;
 
     if (rc < 0)
-        return {};
+        return;
+    this->lock();
     for (std::size_t i = 0; i < socketSize; i++) {
         if (this->pollFds[i].revents == 0)
             continue;
@@ -108,7 +91,8 @@ std::vector<std::shared_ptr<IPollable>> PollManager::pollSockets(int timeout)
         this->pollFds[i].events = this->pollables[i]->getFlags();
         this->pollFds[i].revents = 0;
     }
-    return this->removePollables(toDelete);
+    this->removePollables(toDelete);
+    this->unlock();
 }
 
 void PollManager::clear()
@@ -118,3 +102,6 @@ void PollManager::clear()
     this->pollFds.clear();
     this->pollables.clear();
 }
+
+void PollManager::lock() { this->mutex.lock(); }
+void PollManager::unlock() { this->mutex.unlock(); }
