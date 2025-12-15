@@ -23,7 +23,7 @@ union ByteWriter {
 enum PacketId {
     C_AUTHENTICATION_PACKET,
     S_AUTHENTICATION_PACKET,
-    AUTHENTIFIED_PACKET
+    AUTHENTIFIED_PACKET,
 };
 
 class Packet {
