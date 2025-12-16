@@ -7,6 +7,7 @@
     #include <network/server/ServerClient.hpp>
     #include <network/packets/PacketManager.hpp>
     #include <vector>
+    #include <mutex>
 
     /* TMP */
 
@@ -36,6 +37,7 @@ class Server {
         virtual void onClientDisconnect(std::shared_ptr<IPollable> client) = 0;
         void executePackets();
         virtual ~Server() = default;
+        std::mutex udpLock;
     private:
         int port;
         int fd;
@@ -51,7 +53,7 @@ class CustomServer : public Server {
         }
 
         std::shared_ptr<IPollable> createClient(int fd) {
-            return std::make_shared<ServerClient>(fd, this->getPollManager());
+            return std::make_shared<ServerClient>(fd, *this);
         }
 
         void onClientConnect(std::shared_ptr<IPollable> client) {
