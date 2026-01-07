@@ -123,11 +123,8 @@ void Client::sendUDPPackets()
             packet->serialize();
             std::vector<uint8_t> toSend;
             toSend.push_back(packet->getId());
-            std::queue<uint8_t> packetData = packet->getData();
-            while (!packetData.empty()) {
-                toSend.push_back(packetData.front());
-                packetData.pop();
-            }
+            std::vector<uint8_t> packetData = packet->getData();
+            toSend.insert(toSend.end(), packetData.begin(), packetData.end());
             sendto(this->udpSocket, toSend.data(), toSend.size(), 0,
                 (struct sockaddr*)&(this->udpServerAddress), sizeof(this->udpServerAddress));
             PacketLogger::logPacket(packet, PacketLogger::PacketMethod::SENT, this->udpSocket);
@@ -262,35 +259,33 @@ bool ClientPollableUDP::receiveEvent(short)
     uint8_t buffer[BUFFER_SIZE];
     struct sockaddr_in sender;
     socklen_t senderLen = sizeof(sender);
-    std::queue<uint8_t> dataQueue;
+    std::vector<uint8_t> receivedData;
     ssize_t bytesRead = recvfrom(this->getFileDescriptor(), buffer, BUFFER_SIZE, 0,
                                   (struct sockaddr*)&sender, &senderLen);
     if (bytesRead <= 0)
         return true;
     for (ssize_t i = 0; i < bytesRead; i++)
-        dataQueue.push(buffer[i]);
-    while (!dataQueue.empty()) {
-        uint8_t packetId = dataQueue.front();
-        dataQueue.pop();
+        receivedData.push_back(buffer[i]);
+    while (!receivedData.empty()) {
+        uint8_t packetId = receivedData[0];
+        receivedData.erase(receivedData.begin());
         std::shared_ptr<Packet> packet = PacketManager::getInstance().createPacketById(packetId, Packet::PacketMode::UDP);
         if (packet == nullptr) {
             LOG_ERR("Received invalid packet ID: " << (int) packetId);
             break;
         }
-        packet->setData(dataQueue);
+        packet->setData(receivedData);
         try {
             packet->unserialize();
         } catch (const std::exception &) {
             LOG_ERR("Incomplete packet received with ID (" << (int) packetId << ")");
-            for ([[maybe_unused]] std::size_t i = 0; i < packet->getReadCursor(); i++)
-                dataQueue.pop();
+            receivedData.erase(receivedData.begin(), receivedData.begin() + packet->getReadCursor());
             break;
         }
         PacketLogger::logPacket(packet, PacketLogger::PacketMethod::RECEIVED,
             this->getFileDescriptor());
         addReceivedPacket(sender, packet);
-        for (std::size_t i = 0; i < packet->getReadCursor(); i++)
-            dataQueue.pop();
+        receivedData.erase(receivedData.begin(), receivedData.begin() + packet->getReadCursor());
     }
     return true;
 }

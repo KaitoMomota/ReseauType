@@ -18,24 +18,19 @@ void PacketSender::sendPacket(std::shared_ptr<Packet> packet)
 void PacketSender::writePackets()
 {
     std::vector<uint8_t> toSend;
-    std::queue<uint8_t> packetData;
 
     while (!this->packets.empty()) {
         std::shared_ptr<Packet> &packet = this->packets.front();
         packet->serialize();
         toSend.push_back(packet->getId());
-        packetData = packet->getData();
-        while (!packetData.empty()) {
-            toSend.push_back(packetData.front());
-            packetData.pop();
-        }
+        std::vector<uint8_t> &packetData = packet->getData();
+        toSend.insert(toSend.end(), packetData.begin(), packetData.end());
         PacketLogger::logPacket(packet,
                 PacketLogger::PacketMethod::SENT, this->_fd);
         this->packets.pop();
     }
     write(this->_fd, toSend.data(), toSend.size());
 }
-
 std::queue<std::shared_ptr<Packet>> PacketSender::getPackets() const
 {
     return this->packets;
