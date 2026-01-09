@@ -35,10 +35,6 @@ bool PacketReader::readPacket(void)
         try {
             currentPacket->unserialize();
         } catch (const std::exception &) {
-            readData.erase(readData.begin(), std::next(readData.begin(),
-                static_cast<std::ptrdiff_t>(currentPacket->getReadCursor())));
-            LOG_ERR("Received wrong packet, disconnecting " << this->_fd << "(ID=" << (int) packetId  << ")");
-            currentPacket = nullptr;
             return true;
         }
         receivedPackets.push(currentPacket);
