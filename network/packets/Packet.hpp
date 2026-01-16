@@ -32,7 +32,7 @@ enum PacketId {
     S_AUTHENTICATION_PACKET,
     AUTHENTIFIED_PACKET,
     RCON_RESPONSE,
-    RCON_REQUEST
+    RCON_REQUEST,
 };
 
 class PacketDisplay {
