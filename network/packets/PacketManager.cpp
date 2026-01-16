@@ -3,12 +3,14 @@
 #include "impl/SAuthentificationPacket.hpp"
 #include "impl/CAuthentificationPacket.hpp"
 #include "network/packets/impl/RCONResponse.hpp"
+#include "network/packets/impl/RCONRequest.hpp"
 
 void PacketManager::registerPackets()
 {
     this->packets.push_back(std::make_shared<SAuthentificationPacket>());
     this->packets.push_back(std::make_shared<CAuthentificationPacket>());
     this->packets.push_back(std::make_shared<AuthentifiedPacket>());
+    this->packets.push_back(std::make_shared<RCONRequest>());
     this->packets.push_back(std::make_shared<RCONResponse>());
 }
 

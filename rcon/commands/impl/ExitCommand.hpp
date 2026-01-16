@@ -22,10 +22,12 @@ class ExitCommand : public ICommand {
         }
 
         void executeCommand(Client &cl,
-            std::vector<std::string> args, const std::string &key) const {
+            std::vector<std::string> args, const std::string &key,
+            CommandManager &cm) const {
                 (void) cl;
                 (void) args;
                 (void) key;
+                (void) cm;
                 exit(0);
         }
 };
