@@ -24,8 +24,13 @@ class PacketCompressor {
     static std::vector<uint8_t> decompress(const std::vector<uint8_t> &data,
                                             std::size_t originalSize,
                                             std::size_t compressedSize) {
-        if (data.empty())
+        if (compressedSize == 0) {
+            if (originalSize != 0)
+                throw Packet::PacketException("Could not decompress packet.");
             return {};
+        }
+        if (data.size() < compressedSize)
+            throw Packet::PacketException("Could not decompress packet.");
         std::vector<uint8_t> decompressed(originalSize);
         uLongf decompressedSize = originalSize;
 

@@ -65,8 +65,6 @@ class ClientPollable : public Pollable {
             if (p->getMode() == Packet::PacketMode::TCP) {
                 std::lock_guard<std::mutex> lck (cl.tcpLockSend);
                 this->getPacketSender().sendPacket(p);
-                this->cl.getPollManager().
-                    updateFlags(this->getFileDescriptor(), this->getFlags());
                 if (wakeUpPoll)
                     cl.getPollManager().wakeUp();
             }

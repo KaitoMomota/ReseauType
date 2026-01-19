@@ -222,10 +222,9 @@ void Server::sendAll(std::vector<std::shared_ptr<IPollable>> clients,
 {
     if (clients.empty())
         return;
-    if (p->getMode() == Packet::PacketMode::TCP)
-        std::lock_guard<std::mutex> lck(this->tcpLock);
-    else
-        std::lock_guard<std::mutex> lck(this->udpLock);
+    std::lock_guard<std::mutex> lck(p->getMode() == Packet::PacketMode::TCP
+        ? this->tcpLock : this->udpLock);
+
     for (std::shared_ptr<IPollable> cl : clients) {
         if (std::dynamic_pointer_cast<ServerUDPPollable>(cl) != nullptr ||
             std::dynamic_pointer_cast<ServerPollable>(cl) != nullptr ||
@@ -236,7 +235,6 @@ void Server::sendAll(std::vector<std::shared_ptr<IPollable>> clients,
             continue;
         if (p->getMode() == Packet::PacketMode::TCP) {
             pollable->getPacketSender().sendPacket(p);
-            this->getPollManager().updateFlags(cl->getFileDescriptor(), cl->getFlags());
         } else {
             pollable->getPacketsToSendUDP().emplace_back(p, cl->getClientAddress());
         }

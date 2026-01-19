@@ -64,8 +64,8 @@ bool PacketReader::readPacket(void)
             PacketLogger::logPacket(currentPacket,
             PacketLogger::PacketMethod::RECEIVED, this->_fd);
         } catch (const Packet::PacketException &e) {
-            LOG_ERR(e.what());
-            return false;
+            LOG_ERR("Dropping packet " << currentPacket->getName() << ": "
+                << e.what());
         }
         readData.erase(readData.begin(), std::next(readData.begin(),
             static_cast<std::ptrdiff_t>(compressedSize)));

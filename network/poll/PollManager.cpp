@@ -68,20 +68,6 @@ std::vector<std::shared_ptr<IPollable>> PollManager::removePollables(std::vector
     return pollables;
 }
 
-void PollManager::updateFlags(int fileDescriptor, short newFlags)
-{
-    struct pollfd pollDescriptor = {
-        .fd = fileDescriptor,
-        .events = newFlags,
-        .revents = 0
-    };
-
-    for (std::size_t i = 0; i < this->pollFds.size(); i++) {
-        if (this->pollFds[i].fd == fileDescriptor)
-            this->pollFds[i] = pollDescriptor;
-    }
-}
-
 std::size_t PollManager::getConnectionCount() const
 {
     return this->pollables.size();
@@ -108,12 +94,17 @@ std::shared_ptr<IPollable> PollManager::getPollableByAddress(sockaddr_in s)
 
 std::vector<std::shared_ptr<IPollable>> PollManager::pollSockets(int timeout)
 {
-    std::size_t socketSize = this->pollFds.size();
+    std::size_t socketSize = 0;
     LOG("Connected client size: " << this->pollFds.size());
 
-    isPolling.store(true);
+    this->lock();
+    socketSize = this->pollFds.size();
+    for (std::size_t i = 0; i < socketSize; i++) {
+        this->pollFds[i].events = this->pollables[i]->getFlags();
+        this->pollFds[i].revents = 0;
+    }
+    this->unlock();
     int rc = poll(this->pollFds.data(), socketSize, timeout);
-    isPolling.store(false);
     std::vector<int> toDelete;
 
     if (rc < 0)
@@ -128,7 +119,6 @@ std::vector<std::shared_ptr<IPollable>> PollManager::pollSockets(int timeout)
         }
         if(!this->pollables[i]->receiveEvent(this->pollFds[i].revents))
             toDelete.push_back(this->pollFds[i].fd);
-        this->pollFds[i].events = this->pollables[i]->getFlags();
         this->pollFds[i].revents = 0;
     }
     auto toReturn = this->removePollables(toDelete);
@@ -138,10 +128,10 @@ std::vector<std::shared_ptr<IPollable>> PollManager::pollSockets(int timeout)
 
 void PollManager::wakeUp()
 {
-    if (isPolling.load()) {
-        uint64_t value = 1;
-        write(this->eventFd, &value, sizeof(value));
-    }
+    uint64_t value = 1;
+
+    if (write(this->eventFd, &value, sizeof(value)) == -1)
+        LOG_ERR("Could not wake up the poll");
 }
 
 void PollManager::clear()

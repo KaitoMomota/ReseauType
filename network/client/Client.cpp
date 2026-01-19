@@ -265,6 +265,7 @@ ClientPollable::ClientPollable(Client &cl, int fd) : Pollable(fd, cl.getPollMana
 short ClientPollable::getFlags() const
 {
     short flags = POLLIN;
+    std::lock_guard<std::mutex> lck (cl.tcpLockSend);
 
     if (this->shouldWrite())
         flags |= POLLOUT;
@@ -283,10 +284,10 @@ bool ClientPollable::receiveEvent(short revent)
             upcomingPackets.pop();
         }
     }
-    if (shouldWrite() && (revent & POLLOUT) != 0) {
+    if ((revent & POLLOUT) != 0) {
         std::lock_guard<std::mutex> lck (cl.tcpLockSend);
-        this->getPacketSender().writePackets();
-        return true;
+        if (shouldWrite())
+            this->getPacketSender().writePackets();
     }
     return true;
 }

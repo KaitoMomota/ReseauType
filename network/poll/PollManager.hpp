@@ -6,7 +6,7 @@ class Server;
     #include "IPollable.hpp"
     #include <memory>
     #include <vector>
-    #include <atomic>
+    #include <mutex>
 
     #include <poll.h>
     #include <unistd.h>
@@ -18,7 +18,6 @@ class PollManager {
         void addPollable(std::shared_ptr<IPollable> pollable);
         std::shared_ptr<IPollable> removePollable(int fileDescriptor);
         std::vector<std::shared_ptr<IPollable>> removePollables(std::vector<int> fileDescriptors);
-        void updateFlags(int fileDescriptor, short newFlags);
         std::size_t getConnectionCount() const;
         std::vector<std::shared_ptr<IPollable>> getPool();
         std::shared_ptr<IPollable> getPollableByAddress(sockaddr_in s);
@@ -28,7 +27,6 @@ class PollManager {
         void lock();
         void unlock();
     private:
-        std::atomic<bool> isPolling{false};
         std::mutex mutex;
         std::vector<struct pollfd> pollFds;
         int eventFd = -1;

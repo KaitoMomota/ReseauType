@@ -13,6 +13,7 @@ ServerClient::ServerClient(int fd, Server &s) : Pollable(fd, s.getPollManager())
 short ServerClient::getFlags() const
 {
     short flags = POLLIN;
+    std::lock_guard<std::mutex> lck(this->serv.tcpLock);
 
     if (this->shouldWrite())
         flags |= POLLOUT;
@@ -31,10 +32,10 @@ bool ServerClient::receiveEvent(short event)
             upcomingPackets.pop();
         }
     }
-    if (shouldWrite() && (event & POLLOUT) != 0) {
+    if ((event & POLLOUT) != 0) {
         std::lock_guard<std::mutex> lck(this->serv.tcpLock);
-        this->getPacketSender().writePackets();
-        return true;
+        if (shouldWrite())
+            this->getPacketSender().writePackets();
     }
     return true;
 }
@@ -44,8 +45,6 @@ void ServerClient::sendPacket(std::shared_ptr<Packet> p, bool wakeUpPoll)
     if (p->getMode() == Packet::PacketMode::TCP) {
         std::lock_guard<std::mutex> lck(this->serv.tcpLock);
         this->getPacketSender().sendPacket(p);
-        this->serv.getPollManager().updateFlags(this->getFileDescriptor(),
-            this->getFlags());
     } else {
         std::lock_guard<std::mutex> lck(this->serv.udpLock);
         toProcessUDP.emplace_back(p, this->getClientAddress());
