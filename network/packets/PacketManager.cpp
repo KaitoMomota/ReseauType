@@ -1,9 +1,9 @@
 #include "PacketManager.hpp"
-#include "impl/AuthentifiedPacket.hpp"
 #include "impl/SAuthentificationPacket.hpp"
 #include "impl/CAuthentificationPacket.hpp"
-#include "network/packets/impl/RCONResponse.hpp"
-#include "network/packets/impl/RCONRequest.hpp"
+#include "impl/AuthentifiedPacket.hpp"
+#include "impl/RCONRequest.hpp"
+#include "impl/RCONResponse.hpp"
 
 void PacketManager::registerPackets()
 {
@@ -12,6 +12,11 @@ void PacketManager::registerPackets()
     this->packets.push_back(std::make_shared<AuthentifiedPacket>());
     this->packets.push_back(std::make_shared<RCONRequest>());
     this->packets.push_back(std::make_shared<RCONResponse>());
+}
+
+void PacketManager::registerPacket(std::shared_ptr<Packet> packet)
+{
+    this->packets.push_back(packet);
 }
 
 std::shared_ptr<Packet> PacketManager::createPacketById(uint8_t id, Packet::PacketMode mode) const

@@ -13,6 +13,7 @@ class PacketManager {
         PacketManager& operator=(const PacketManager&) = delete;
         virtual ~PacketManager() = default;
         void registerPackets();
+        void registerPacket(std::shared_ptr<Packet> packet);
         std::shared_ptr<Packet> createPacketById(uint8_t id,
             Packet::PacketMode mode) const;
         bool hasPacketById(uint8_t id) const;

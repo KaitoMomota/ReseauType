@@ -14,7 +14,7 @@
 
 #include <rcon/commands/CommandManager.hpp>
 
-#define CONFIG_FILE "rtype.cfg"
+#define CONFIG_FILE "rcon.cfg"
 
 static bool readConfig(std::string &rconKey)
 {
@@ -123,14 +123,14 @@ int main(int argc, char **argv)
     std::string key = "";
 
     if (argc != 3) {
-        RCON_LOG("Usage: ./r-type_rcon <ip> <port>");
-        return 84;
+        RCON_LOG("Usage: ./rcon <ip> <port>");
+        return 1;
     }
     RCON_LOG("Retrieving RCON Key..");
     if (!readConfig(key)) {
         RCON_LOG("Could not retrieve RCON Key, aborting...");
-        return 84;
+        return 1;
     }
-    RCON_LOG("Could retrieve RCON Key: " << key);
+    RCON_LOG("RCON Key loaded.");
     return rcon_shell(key, argv[1], atoi(argv[2]));
 }

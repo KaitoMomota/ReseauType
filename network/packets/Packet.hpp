@@ -31,8 +31,9 @@ enum PacketId {
     S_AUTHENTICATION_PACKET = 0x01,
     C_AUTHENTICATION_PACKET = 0x02,
     AUTHENTIFIED_PACKET = 0x03,
-    RCON_REQUEST = 0x17,
-    RCON_RESPONSE = 0x18,
+    RCON_REQUEST = 0x04,
+    RCON_RESPONSE = 0x05,
+    USER_PACKET = 0x20,
 };
 
 class PacketDisplay {

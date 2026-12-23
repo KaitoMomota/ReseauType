@@ -10,7 +10,6 @@
     #include <vector>
     #include <mutex>
 
-    /* TMP */
     #include <network/packets/impl/CAuthentificationPacket.hpp>
     #include <network/packets/impl/AuthentifiedPacket.hpp>
 

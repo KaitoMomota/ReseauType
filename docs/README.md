@@ -1,4 +1,4 @@
-Network Documentation (a.k.a RéseauType)
+RéseauType documentation
 ====
 
 # Summary
@@ -51,11 +51,13 @@ This ID must be set using the herited `Packet` constructor.
 ```cpp
 class ExamplePacket : public Packet {
 public:
-   ExamplePacket(uint32_t uuid=0) : Packet(PacketId::S_AUTHENTICATION_PACKET) {
+   ExamplePacket(uint32_t uuid=0) : Packet(PacketId::USER_PACKET) {
         this->uuid = uuid;
     }
 };
 ```
+
+IDs below `PacketId::USER_PACKET` (`0x20`) are reserved by the library, so start your own IDs from there.
 
 **/!\:** DO NOT USE A SAME ID FOR TWO PACKETS, IT IS AN UNDEFINED BEHAVIOR.
 You are free to set a custom constructor for each of your packets. However, you **MUST** ensure your packet can be instantiated without any constructor arguments.
@@ -199,12 +201,10 @@ simply return `make_copy` and use as a parameter the `class name` of the `Packet
 ### Packet's Registering
 
 After implementing your own packet, you will need to **register** your packet.
-For doing such process, you will need to add it to the `PacketManager` class.
-This will register the packet in both the client and server, and will be able to be used.
-On the `PacketManager`'s `registerPackets` method, simply add a line
+Both the client and the server must register it, before connecting or starting, through the `PacketManager`:
 
 ```cpp
-this->packets.push_back(std::make_shared<ExamplePacket>());
+PacketManager::getInstance().registerPacket(std::make_shared<ExamplePacket>());
 ```
 
 And our packet can now be used by the server and client easily !

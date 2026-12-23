@@ -11,7 +11,7 @@ class SetAdminCommand: public ICommand {
         }
 
         std::string getHelp() const {
-            return "Flags a user as administrator of R-Type Server";
+            return "Flags a user as administrator of the server";
         }
 
         std::string getUsage() const {
